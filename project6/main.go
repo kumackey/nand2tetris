@@ -51,6 +51,23 @@ func NewSymbolTable() *SymbolTable {
 	}
 }
 
+func parseAInstruction(line string, st *SymbolTable) (string, error) {
+	symbol := line[1:]
+	addr, err := strconv.Atoi(symbol)
+	if err == nil {
+		return strconv.FormatInt(int64(addr), 2), nil
+	}
+	sym, err := NewSymbol(symbol)
+	if err != nil {
+		return "", err
+	}
+	val, ok := st.table[sym]
+	if !ok {
+		val = st.Add(sym)
+	}
+	return strconv.FormatInt(int64(val), 2), nil
+}
+
 func main() {
 	if len(os.Args) < 2 {
 		fmt.Fprintln(os.Stderr, "usage: assembler <file.asm>")
@@ -74,22 +91,12 @@ func main() {
 		}
 		isA := strings.HasPrefix(line, "@")
 		if isA {
-			symbol := line[1:]
-			addr, err := strconv.Atoi(symbol)
-			if err == nil {
-				fmt.Printf("Address: %d\n", addr)
-			} else {
-				sym, err := NewSymbol(symbol)
-				if err != nil {
-					fmt.Fprintln(os.Stderr, err)
-					os.Exit(1)
-				}
-				val, ok := st.table[sym]
-				if !ok {
-					val = st.Add(sym)
-				}
-				fmt.Printf("Value: %d\n", val)
+			instruction, err := parseAInstruction(line, st)
+			if err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				os.Exit(1)
 			}
+			fmt.Println(instruction)
 		} else {
 			fmt.Println(line)
 		}
