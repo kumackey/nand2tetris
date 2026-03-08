@@ -1,0 +1,101 @@
+package main
+
+import (
+	"bufio"
+	"fmt"
+	"os"
+	"regexp"
+	"strconv"
+	"strings"
+)
+
+var symbolRegex = regexp.MustCompile(`^[a-zA-Z_.$:][a-zA-Z0-9_.$:]*$`)
+
+type Symbol struct {
+	name string
+}
+
+func NewSymbol(name string) (Symbol, error) {
+	if !symbolRegex.MatchString(name) {
+		return Symbol{}, fmt.Errorf("invalid symbol: %s", name)
+	}
+	return Symbol{name: name}, nil
+}
+
+type SymbolTable struct {
+	table    map[Symbol]int
+	location int
+}
+
+func (st *SymbolTable) Add(symbol Symbol) {
+	// TODO
+}
+
+func NewSymbolTable() *SymbolTable {
+	s := func(name string) Symbol { return Symbol{name: name} }
+	return &SymbolTable{
+		table: map[Symbol]int{
+			s("R0"): 0, s("R1"): 1, s("R2"): 2, s("R3"): 3,
+			s("R4"): 4, s("R5"): 5, s("R6"): 6, s("R7"): 7,
+			s("R8"): 8, s("R9"): 9, s("R10"): 10, s("R11"): 11,
+			s("R12"): 12, s("R13"): 13, s("R14"): 14, s("R15"): 15,
+			s("SP"):     0,     // Stack Pointer
+			s("LCL"):    1,     // Local
+			s("ARG"):    2,     // Argument
+			s("THIS"):   3,     // This
+			s("THAT"):   4,     // That
+			s("SCREEN"): 16384, // Screen memory map
+			s("KBD"):    24576, // Keyboard memory map
+		},
+		location: 16,
+	}
+}
+
+func main() {
+	if len(os.Args) < 2 {
+		fmt.Fprintln(os.Stderr, "usage: assembler <file.asm>")
+		os.Exit(1)
+	}
+
+	st := NewSymbolTable()
+
+	f, err := os.Open(os.Args[1])
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	defer f.Close()
+
+	scanner := bufio.NewScanner(f)
+	for scanner.Scan() {
+		line := strings.TrimSpace(scanner.Text())
+		if line == "" || strings.HasPrefix(line, "//") {
+			continue
+		}
+		isA := strings.HasPrefix(line, "@")
+		if isA {
+			symbol := line[1:]
+			addr, err := strconv.Atoi(symbol)
+			if err == nil {
+				fmt.Printf("Address: %d\n", addr)
+			} else {
+				sym, err := NewSymbol(symbol)
+				if err != nil {
+					fmt.Fprintln(os.Stderr, err)
+					os.Exit(1)
+				}
+				val, ok := st.table[sym]
+				if !ok {
+
+				}
+				_ = val
+			}
+		} else {
+			fmt.Println(line)
+		}
+	}
+	if err := scanner.Err(); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}
