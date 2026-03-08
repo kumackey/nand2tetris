@@ -11,15 +11,13 @@ import (
 
 var symbolRegex = regexp.MustCompile(`^[a-zA-Z_.$:][a-zA-Z0-9_.$:]*$`)
 
-type Symbol struct {
-	name string
-}
+type Symbol string
 
 func NewSymbol(name string) (Symbol, error) {
 	if !symbolRegex.MatchString(name) {
-		return Symbol{}, fmt.Errorf("invalid symbol: %s", name)
+		return "", fmt.Errorf("invalid symbol: %s", name)
 	}
-	return Symbol{name: name}, nil
+	return Symbol(name), nil
 }
 
 type SymbolTable struct {
@@ -27,12 +25,14 @@ type SymbolTable struct {
 	location int
 }
 
-func (st *SymbolTable) Add(symbol Symbol) {
-	// TODO
+func (st *SymbolTable) Add(symbol Symbol) int {
+	st.table[symbol] = st.location
+	st.location++
+	return st.location
 }
 
 func NewSymbolTable() *SymbolTable {
-	s := func(name string) Symbol { return Symbol{name: name} }
+	s := func(name string) Symbol { return Symbol(name) }
 	return &SymbolTable{
 		table: map[Symbol]int{
 			s("R0"): 0, s("R1"): 1, s("R2"): 2, s("R3"): 3,
@@ -86,9 +86,9 @@ func main() {
 				}
 				val, ok := st.table[sym]
 				if !ok {
-
+					val = st.Add(sym)
 				}
-				_ = val
+				fmt.Printf("Value: %d\n", val)
 			}
 		} else {
 			fmt.Println(line)
