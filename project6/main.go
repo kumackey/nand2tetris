@@ -51,21 +51,83 @@ func NewSymbolTable() *SymbolTable {
 	}
 }
 
-func parseAInstruction(line string, st *SymbolTable) (string, error) {
+type Instruction interface {
+	ToBinary() string
+}
+
+type A int16
+
+func (a A) ToBinary() string {
+	return fmt.Sprintf("%s\n", strconv.FormatInt(int64(a), 2))
+}
+
+func parseAInstruction(line string, st *SymbolTable) (A, error) {
 	symbol := line[1:]
 	addr, err := strconv.Atoi(symbol)
 	if err == nil {
-		return strconv.FormatInt(int64(addr), 2), nil
+		return A(addr), nil
 	}
 	sym, err := NewSymbol(symbol)
 	if err != nil {
-		return "", err
+		return 0, err
 	}
 	val, ok := st.table[sym]
 	if !ok {
 		val = st.Add(sym)
 	}
-	return strconv.FormatInt(int64(val), 2), nil
+	return A(val), nil
+}
+
+type C struct {
+	dest int
+	comp int
+	jump int
+}
+
+func (c C) ToBinary() string {
+	return fmt.Sprintf(
+		"111%s%s%s\n",
+		strconv.FormatInt(int64(c.dest), 2),
+		strconv.FormatInt(int64(c.comp), 2),
+		strconv.FormatInt(int64(c.jump), 2),
+	)
+}
+
+func parseCInstruction(line string, st *SymbolTable) (C, error) {
+	// = がある場合
+	if strings.Contains(line, "=") {
+
+	}
+
+	// ; がある場合
+	if strings.Contains(line, "=") {
+
+	}
+
+	return C{}, nil
+}
+
+func parseLabel(line string, st *SymbolTable) error {
+	label := line[:len(line)-1]
+	sym, err := NewSymbol(label)
+	if err != nil {
+		return err
+	}
+	_, ok := st.table[sym]
+	if ok {
+		return nil
+	}
+
+	st.Add(sym)
+	return nil
+}
+
+func parseLine(line string, st *SymbolTable) (Instruction, error) {
+	if strings.HasPrefix(line, "@") {
+		return parseAInstruction(line, st)
+	}
+
+	return parseCInstruction(line, st)
 }
 
 func main() {
@@ -89,17 +151,17 @@ func main() {
 		if line == "" || strings.HasPrefix(line, "//") {
 			continue
 		}
-		isA := strings.HasPrefix(line, "@")
-		if isA {
-			instruction, err := parseAInstruction(line, st)
-			if err != nil {
-				fmt.Fprintln(os.Stderr, err)
-				os.Exit(1)
-			}
-			fmt.Println(instruction)
-		} else {
-			fmt.Println(line)
+		if strings.Contains(line, ":") {
+			parseLabel(line, st)
+			continue
 		}
+
+		instruction, err := parseLine(line, st)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		fmt.Println(instruction.ToBinary())
 	}
 	if err := scanner.Err(); err != nil {
 		fmt.Fprintln(os.Stderr, err)
